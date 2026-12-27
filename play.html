@@ -2,16 +2,16 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Tannen</title>
 <meta name="description" content="Think you can beat my chess engine? Tap to play. Nothing to install."><meta name="theme-color" content="#3a1c71"><link rel="canonical" href="https://ifrenchmuch.github.io/play">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Tannen chess engine"><meta property="og:url" content="https://ifrenchmuch.github.io/play"><meta property="og:title" content="Play Tannen"><meta property="og:description" content="Think you can beat my chess engine? Tap to play. Nothing to install."><meta property="og:image" content="https://ifrenchmuch.github.io/app/play.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Play Tannen"><meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app/style.css"></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app/style.css?v=2"></head><body>
 <header class="top"><h1>Play Tannen</h1><button id="share">Share</button></header>
 <main><div class="bd" id="bd" aria-label="Chess board"></div>
 <div class="side"><div><p id="st" role="status"></p><div class="pr" id="pr" role="progressbar" aria-label="Loading Tannen"><i></i></div></div>
 <div class="ask" id="ask" hidden><p>Start a new game with the other color?</p><div class="row"><button id="yes">New game</button><button id="no">Keep playing</button></div></div>
 <div class="lv" id="lv" role="group" aria-label="Level"></div>
 <div class="row"><button data-c="white">White</button><button data-c="black">Black</button><button id="undo">Undo</button><button id="new">New game</button></div>
-<p class="note">Tannen is running right here in your browser, so it's weaker than the full version, which is rated about 3480.</p><p class="note"><a id="an" href="/analyze">Analyze this position</a> &nbsp; <a href="/">About Tannen</a></p></div></main><dialog id="pro" aria-label="Choose a piece"></dialog>
+<details class="note"><summary>Why doesn't Full strength have a rating?</summary><p>It depends on your phone or computer. At Full strength, Tannen gets about a second and a half per move. A fast device looks further ahead in that time than a slow one, so it plays better. One number would be wrong for most people.</p><p>The full version of Tannen is rated about 3480 on a computer. In a browser it's weaker than that, but still far too strong for any human.</p></details><details class="note"><summary>Where do the other ratings come from?</summary><p>They're estimates from about 550 fast games between the levels and Stockfish turned down to set ratings. Each number is the low end of its range, so a level may play a bit stronger than it says. They won't match chess.com or Lichess ratings exactly.</p></details><p class="note"><a id="an" href="/analyze">Analyze this position</a> &nbsp; <a href="/">About Tannen</a></p></div></main><dialog id="pro" aria-label="Choose a piece"></dialog>
 <script src="/app/chess.js"></script><script src="/app/board.js"></script><script>
-const LV=[["beginner","Beginner"],["easy","Easy"],["casual","Casual"],["medium","Medium"],["hard","Hard"],["full","Full strength"]],Q=new URLSearchParams(location.search),ALIAS={"easy-medium":"casual",normal:"medium",max:"full",strongest:"full","full-strength":"full"};
+const /* last item: low end of the measured rating */LV=[["beginner","Beginner","about 450"],["easy","Easy","about 900"],["casual","Casual","about 1350"],["medium","Medium","about 1600"],["hard","Hard","about 2100"],["full","Full strength","rating varies"]],Q=new URLSearchParams(location.search),ALIAS={"easy-medium":"casual",normal:"medium",max:"full",strongest:"full","full-strength":"full"};
 let level=(Q.get("level")||"").toLowerCase(),color=(Q.get("color")||Q.get("colour")||"").toLowerCase();level=ALIAS[level]||level;if(!LV.some(l=>l[0]==level))level="casual";if(color=="random")color=Math.random()<.5?"white":"black";color=color=="black"||color=="b"?"black":"white";
 let g=new Chess,busy=0,turnId=0,loaded=false,failed=false;
 const me=()=>color[0],moves=()=>g.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||"")),link=()=>`${location.origin}/play?level=${level}&color=${color}`;
@@ -23,12 +23,12 @@ function after(){show();think()}
 async function think(){if(g.game_over()||g.turn()==me()||failed)return;const id=++turnId,t=performance.now(),first=!g.history().length;let m;
   if(first)await waitReady;if(id!=turnId)return;
   if(first&&level!="beginner"&&level!="easy")m=["e2e4","d2d4","g1f3","c2c4"][Math.random()*4|0];
-  else{const out=await tannen.ask([`position startpos${first?"":" moves "+moves().join(" ")}`,level=="full"?"go movetime 1500":"level "+level],/^bestmove/);m=out[out.length-1].split(" ")[1]}
+  else{const out=await tannen.ask([`position startpos${first?"":" moves "+moves().join(" ")}`,level=="full"?"go movetime 1500":"level "+(level=="casual"&&Math.random()<.5?"medium":level)]/* Casual borrows about half its moves from Medium */,/^bestmove/);m=out[out.length-1].split(" ")[1]}
   if(id!=turnId)return;await new Promise(r=>setTimeout(r,Math.max(0,450-(performance.now()-t))));if(id!=turnId)return;g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});show()}
 function fresh(){turnId++;g=new Chess;$("ask").hidden=true;view.setFlip(color=="black");show();think()}
 function keep(){history.replaceState(null,"",link())}
 let isReady;const waitReady=new Promise(r=>isReady=r);
-$("lv").innerHTML=LV.map(l=>`<button data-l="${l[0]}">${l[1]}</button>`).join("");
+$("lv").innerHTML=LV.map(l=>`<button data-l="${l[0]}">${l[1]}<small>${l[2]}</small></button>`).join("");
 $("lv").onclick=e=>{const b=e.target.closest("button");if(!b)return;level=b.dataset.l;keep();show()};
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{if(b.dataset.c==color)return;if(g.history().length&&!g.game_over()&&g.history({verbose:true}).some(m=>m.color==me())){$("ask").hidden=false;$("yes").focus();return}swap()});
 function swap(){color=color=="white"?"black":"white";keep();fresh()}
