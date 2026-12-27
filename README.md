@@ -8,4 +8,6 @@ The website shows how its training is going: https://ifrenchmuch.github.io
 - `data.json` holds the newest numbers from the training computer.
 - `games.json` holds the latest game against each opponent.
 
-Chess pieces by Colin M.L. Burnett (cburnett), GPLv2+ / CC BY-SA 3.0. Opening names from lichess-org/chess-openings (CC0).
+Chess pieces by RhosGFX (CC0). Opening names from lichess-org/chess-openings (CC0).
+
+More about computer chess ratings: [CCRL](https://www.computerchess.org.uk/ccrl/4040/)
