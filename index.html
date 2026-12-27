@@ -54,7 +54,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 document.addEventListener("keydown",e=>{if($("dg").open&&!$("dg").matches(".no")&&(e.key=="ArrowRight"||e.key=="ArrowLeft")){at=Math.min(g.f.length-1,Math.max(0,at+(e.key=="ArrowRight"?1:-1)));draw()}});
 set(0);
 let S;// The home PC can't reach this page. Between readings the numbers climb at the speeds its own logs show for each stage of a round.
-const ST=[["playing","Play",1260,3970,3970/75],["grading","Grade",720,5550,0],["training","Train",250,12e5,0],["testing","Test",820,0,7.3]],MAX=12*3600;
+const ST=[["playing","Play",4950,4040,4040/75],["grading","Grade",3600,5550,0],["training","Train",1000,12e5,0],["testing","Test",820,0,7.3]],MAX=12*3600;
 function now(){let i=ST.findIndex(s=>s[0]==S.stage),p=S.studied,g=S.games,r=S.round,B=S.big,left=S.alive?Math.min(MAX,Math.max(0,Date.now()/1000-S.time)):0;if(i<0)i=0;
 if(B){if(!B.test&&B.speed){const n=(B.total-B.done)/B.speed,u=Math.min(left,n);p+=u*B.speed;left-=u;if(left<=0)return{p,g,big:1,i:2,d:(B.done+u*B.speed)/B.total}}
 const n=(4000-B.games)/4.4,u=Math.min(left,Math.max(0,n));g+=u*4.4;left-=u;if(left<=0)return{p,g,big:1,i:3,d:(B.games+u*4.4)/4000}}
