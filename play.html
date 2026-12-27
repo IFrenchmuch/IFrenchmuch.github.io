@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Play Tannen</title>
+<meta name="description" content="Think you can beat my chess engine? Tap to play. Nothing to install."><meta name="theme-color" content="#3a1c71"><link rel="canonical" href="https://ifrenchmuch.github.io/play">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Tannen chess engine"><meta property="og:url" content="https://ifrenchmuch.github.io/play"><meta property="og:title" content="Play Tannen"><meta property="og:description" content="Think you can beat my chess engine? Tap to play. Nothing to install."><meta property="og:image" content="https://ifrenchmuch.github.io/app/play.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Play Tannen"><meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app/style.css"></head><body>
+<header class="top"><h1>Play Tannen</h1><button id="share">Share</button></header>
+<main><div class="bd" id="bd" aria-label="Chess board"></div>
+<div class="side"><div><p id="st" role="status"></p><div class="pr" id="pr" role="progressbar" aria-label="Loading Tannen"><i></i></div></div>
+<div class="ask" id="ask" hidden><p>Start a new game with the other color?</p><div class="row"><button id="yes">New game</button><button id="no">Keep playing</button></div></div>
+<div class="lv" id="lv" role="group" aria-label="Level"></div>
+<div class="row"><button data-c="white">White</button><button data-c="black">Black</button><button id="undo">Undo</button><button id="new">New game</button></div>
+<p class="note">Tannen is running right here in your browser, so it's weaker than the full version, which is rated about 3480.</p><p class="note"><a id="an" href="/analyze">Analyze this position</a> &nbsp; <a href="/">About Tannen</a></p></div></main><dialog id="pro" aria-label="Choose a piece"></dialog>
+<script src="/app/chess.js"></script><script src="/app/board.js"></script><script>
+const LV=[["beginner","Beginner"],["easy","Easy"],["casual","Casual"],["medium","Medium"],["hard","Hard"],["full","Full strength"]],Q=new URLSearchParams(location.search),ALIAS={"easy-medium":"casual",normal:"medium",max:"full",strongest:"full","full-strength":"full"};
+let level=(Q.get("level")||"").toLowerCase(),color=(Q.get("color")||Q.get("colour")||"").toLowerCase();level=ALIAS[level]||level;if(!LV.some(l=>l[0]==level))level="casual";if(color=="random")color=Math.random()<.5?"white":"black";color=color=="black"||color=="b"?"black":"white";
+let g=new Chess,busy=0,turnId=0,loaded=false,failed=false;
+const me=()=>color[0],moves=()=>g.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||"")),link=()=>`${location.origin}/play?level=${level}&color=${color}`;
+const view=new BoardView($("bd"),{can:s=>!g.game_over()&&g.turn()==me()&&g.get(s)?.color==me(),targets:s=>g.moves({square:s,verbose:true}).map(m=>m.to),move:async(a,b)=>{const opt=g.moves({square:a,verbose:true}).filter(m=>m.to==b);let p;if(opt[0]?.promotion){p=await promote(me());if(!p)return show()}if(g.move({from:a,to:b,promotion:p}))after()}});
+function text(){if(g.in_checkmate())return g.turn()==me()?"Checkmate. Tannen wins this one.":"Checkmate. You beat Tannen!";if(g.in_stalemate())return"Stalemate. It's a draw.";if(g.in_threefold_repetition())return"Same position three times. It's a draw.";if(g.insufficient_material())return"Not enough pieces left. It's a draw.";if(g.in_draw())return"Fifty moves without progress. It's a draw.";
+  if(g.turn()==me())return(g.in_check()?"You're in check. ":"")+"Your move.";return failed?"Tannen couldn't load. Check your connection and reload the page.":loaded?"Tannen is thinking...":"Tannen is loading, then it moves."}
+function show(){const h=g.history({verbose:true}),l=h[h.length-1];view.show(g.fen(),{last:l&&[l.from,l.to],check:g.in_check()?kingSquare(g):null});$("st").textContent=text();$("undo").disabled=!h.some(m=>m.color==me());$("an").href="/analyze?fen="+packFen(g.fen())+(color=="black"?"&view=black":"");document.querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c==color));document.querySelectorAll("[data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==level))}
+function after(){show();think()}
+async function think(){if(g.game_over()||g.turn()==me()||failed)return;const id=++turnId,t=performance.now(),first=!g.history().length;let m;
+  if(first)await waitReady;if(id!=turnId)return;
+  if(first&&level!="beginner"&&level!="easy")m=["e2e4","d2d4","g1f3","c2c4"][Math.random()*4|0];
+  else{const out=await tannen.ask([`position startpos${first?"":" moves "+moves().join(" ")}`,level=="full"?"go movetime 1500":"level "+level],/^bestmove/);m=out[out.length-1].split(" ")[1]}
+  if(id!=turnId)return;await new Promise(r=>setTimeout(r,Math.max(0,450-(performance.now()-t))));if(id!=turnId)return;g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});show()}
+function fresh(){turnId++;g=new Chess;$("ask").hidden=true;view.setFlip(color=="black");show();think()}
+function keep(){history.replaceState(null,"",link())}
+let isReady;const waitReady=new Promise(r=>isReady=r);
+$("lv").innerHTML=LV.map(l=>`<button data-l="${l[0]}">${l[1]}</button>`).join("");
+$("lv").onclick=e=>{const b=e.target.closest("button");if(!b)return;level=b.dataset.l;keep();show()};
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{if(b.dataset.c==color)return;if(g.history().length&&!g.game_over()&&g.history({verbose:true}).some(m=>m.color==me())){$("ask").hidden=false;$("yes").focus();return}swap()});
+function swap(){color=color=="white"?"black":"white";keep();fresh()}
+$("yes").onclick=swap;$("no").onclick=()=>$("ask").hidden=true;$("new").onclick=fresh;
+$("undo").onclick=()=>{turnId++;g.undo();while(g.turn()!=me()&&g.history().length)g.undo();show();think()};
+$("share").onclick=e=>copyLink(link(),e.currentTarget);
+view.setFlip(color=="black");show();
+const tannen=new Engine({progress:p=>{$("pr").firstChild.style.width=p*100+"%";$("pr").setAttribute("aria-valuenow",Math.round(p*100));if(p>=1)$("pr").hidden=true},ready:()=>{loaded=true;isReady();show()},fail:()=>{failed=true;$("pr").hidden=true;show()}});
+think();
+</script></body></html>
