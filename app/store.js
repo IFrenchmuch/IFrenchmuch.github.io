@@ -1,6 +1,6 @@
 // Where visitors' games are saved so the site's owner can look at them. With no address here, nothing is sent.
 // These values are meant to be public. What anyone may read or write is decided by the storage's own rules.
-const STORE={url:"",key:"",domain:""};
+const STORE={url:"https://tannen-games-default-rtdb.firebaseio.com",key:"AIzaSyD4jAaR-Xutd9vdyH37MaJli89mQi8hnl8",domain:"tannen-games.firebaseapp.com"};
 // Sends one game at a time and always the newest version of it. Never gets in the way of playing.
 const Sender={
   off(){try{return localStorage.getItem("tannen-private")=="1"}catch(e){return false}},
