@@ -12,7 +12,7 @@
 <div class="side"><div class="row"><button data-n="-999" aria-label="First move">|&lt;</button><button data-n="-1" aria-label="Back">&lt;</button><button data-n="1" aria-label="Forward">&gt;</button><button data-n="999" aria-label="Last move">&gt;|</button></div>
 <p id="gi" class="gi" role="status"></p><div id="mv"></div><div class="row" id="ac"><button id="lo">Analyze it</button><button id="de">Delete</button></div>
 <p id="su"></p><div class="fl" id="fl" role="group" aria-label="Which games"></div><div id="gl"></div></div></main>
-<script src="/app/chess.js"></script><script src="/app/board.js"></script><script src="/app/store.js"></script><script type="module">
+<script src="/app/chess.js"></script><script src="/app/board.js"></script><script src="/app/store.js?v=2"></script><script type="module">
 const OWNER="owner@tannen-games.firebaseapp.com"/* a made-up name for the one account, not a mailbox */,SDK="https://www.gstatic.com/firebasejs/13.5.1/",MOST=300,LIVE=18e4;
 const L={beginner:"Beginner",easy:"Easy",casual:"Casual",medium:"Medium",hard:"Hard",full:"Full strength"},F=[["all","All"],["live","Playing now"],["p","Beat Tannen"],["t","Tannen won"],["d","Draws"],["n","Not finished"]];
 let games=[],sel=null,at=0,filter="all",mine=new Set;const cache=new Map;
@@ -21,20 +21,20 @@ const view=new BoardView($("bd"),{can:()=>false,targets:()=>[],move:()=>{}});
 function read(k,v){const old=cache.get(k);if(old&&old.e==v.e)return old;const c=new Chess,ms=[];
   for(const u of String(v.m||"").split("_").slice(0,1200)){const m=/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)&&c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});if(!m)return null;ms.push({u:m.from+m.to+(m.promotion||""),san:m.san})}
   const black=v.c=="black",me=black?"b":"w",r=c.in_checkmate()?(c.turn()==me?"t":"p"):c.game_over()?"d":"n",lv=String(v.l||"").split("_").map(x=>x.split("-")).filter(x=>Object.hasOwn(L,x[0])&&+x[1]>0);
-  const o={k,ms,black,r,lv,undos:Math.max(0,+v.u||0),s:+v.s||0,e:+v.e||0};cache.set(k,o);return o}
+  const o={k,ms,black,r,lv,troll:/(^|_)troll-1$/.test(v.l),undos:Math.max(0,+v.u||0),s:+v.s||0,e:+v.e||0};cache.set(k,o);return o}
 const live=x=>x.r=="n"&&Date.now()-x.e<LIVE,levels=x=>x.lv.map(l=>L[l[0]]).join(" + ")||"No level yet",undos=x=>x.undos==0?"no undos":x.undos==1?"1 undo":x.undos+" undos";
 const title=x=>live(x)?"Playing now":{p:"Beat Tannen!",t:"Tannen won",d:"Draw",n:"Not finished"}[x.r],when=t=>new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 const fits=x=>filter=="all"||(filter=="live"?live(x):filter=="n"?x.r=="n"&&!live(x):x.r==filter);
 const el=(t,s,c)=>{const e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e};
 function list(){const n=f=>games.filter(f).length,w=n(x=>x.r=="p"),l=n(live);$("su").textContent=games.length?`${games.length>=MOST?"Newest "+MOST:games.length} game${games.length==1?"":"s"}. ${w} beat Tannen.${l?` ${l} being played now.`:""}`:"No games yet. They show up here as soon as somebody makes a move.";
   $("fl").replaceChildren(...F.map(([k,t])=>{const b=el("button",t);b.setAttribute("aria-pressed",k==filter);b.onclick=()=>{filter=k;list()};return b}));
-  const top=$("gl").scrollTop,l2=games.filter(fits);$("gl").replaceChildren(...l2.map(x=>{const b=el("button",null,(x.r=="p"?"p":"")+(live(x)?" live":""));b.append(el("b",title(x)+(mine.has(x.k)?" (this browser)":"")),el("span",`${levels(x)}, ${undos(x)}, ${Math.ceil(x.ms.length/2)} move${x.ms.length>2?"s":""}, ${when(x.s)}`));if(x.k==sel)b.setAttribute("aria-current","true");b.onclick=()=>{pick(x.k);if(innerWidth<860)$("bd").scrollIntoView({behavior:"smooth"})};return b}));if(games.length&&!l2.length)$("gl").append(el("p","None of these right now.","note"));$("gl").scrollTop=top}
+  const top=$("gl").scrollTop,l2=games.filter(fits);$("gl").replaceChildren(...l2.map(x=>{const b=el("button",null,(x.r=="p"?"p":"")+(live(x)?" live":""));b.append(el("b",title(x)+(x.troll?" (trolled)":"")+(mine.has(x.k)?" (this browser)":"")),el("span",`${levels(x)}, ${undos(x)}, ${Math.ceil(x.ms.length/2)} move${x.ms.length>2?"s":""}, ${when(x.s)}`));if(x.k==sel)b.setAttribute("aria-current","true");b.onclick=()=>{pick(x.k);if(innerWidth<860)$("bd").scrollIntoView({behavior:"smooth"})};return b}));if(games.length&&!l2.length)$("gl").append(el("p","None of these right now.","note"));$("gl").scrollTop=top}
 const cur=()=>games.find(x=>x.k==sel);
 function pick(k){sel=k;const x=cur();if(x){view.setFlip(x.black);at=live(x)?x.ms.length:0}show();list()}
 function show(){const x=cur(),c=new Chess;if(x){at=Math.max(0,Math.min(at,x.ms.length));for(const m of x.ms.slice(0,at))c.move({from:m.u.slice(0,2),to:m.u.slice(2,4),promotion:m.u[4]})}
   const l=x&&x.ms[at-1];view.show(c.fen(),{last:l&&[l.u.slice(0,2),l.u.slice(2,4)],check:c.in_check()?kingSquare(c):null});
   $("ac").hidden=!x;$("gi").hidden=!x;document.querySelectorAll("[data-n]").forEach(b=>b.disabled=!x||(+b.dataset.n<0?at==0:at==x.ms.length));if(!x){$("mv").replaceChildren();return}
-  $("gi").textContent=`${title(x)}${title(x).endsWith("!")?"":"."} The player had ${x.black?"Black":"White"}, used ${undos(x)}, and Tannen was on ${levels(x)}.`;
+  $("gi").textContent=`${title(x)}${title(x).endsWith("!")?"":"."} The player had ${x.black?"Black":"White"}, used ${undos(x)}, and Tannen was on ${levels(x)}.${x.troll?" They came in through the troll link.":""}`;
   $("mv").replaceChildren(...x.ms.map((m,i)=>{const b=el("button",(i%2?"":i/2+1+". ")+m.san);if(i+1==at)b.setAttribute("aria-current","true");b.onclick=()=>{at=i+1;show()};return b}));const q=$("mv").querySelector("[aria-current]");if(q)$("mv").scrollTop=q.offsetTop-$("mv").offsetTop-40}
 function got(rows){const x=cur(),end=x&&at==x.ms.length&&live(x);games=rows.map(([k,v])=>read(k,v)).filter(Boolean).sort((a,b)=>b.e-a.e);try{mine=new Set((JSON.parse(localStorage.getItem("tannen-games"))||[]).map(g=>g.k).filter(Boolean))}catch(e){}
   if(!cur()){sel=null;if(games[0])return pick(games[0].k)}else if(end)at=cur().ms.length;show();list()}
