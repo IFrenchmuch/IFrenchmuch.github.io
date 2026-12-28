@@ -2,18 +2,18 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Games against Tannen</title>
 <meta name="robots" content="noindex"><meta name="theme-color" content="#3a1c71">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app/style.css?v=3">
-<style>#in{max-width:460px;margin:12vh auto;padding:0 16px;display:grid;gap:16px;justify-items:start}#in button{background:#ffcf56;padding:12px 20px}#su{font-weight:600}
+<style>#in{max-width:460px;margin:12vh auto;padding:0 16px;display:grid;gap:16px;justify-items:start}#in button{background:#ffcf56;padding:12px 20px}#si{display:grid;gap:8px;width:100%}#si label{font-weight:600}#pw{font:18px "Hanken Grotesk",system-ui,sans-serif;padding:12px;border:0;border-radius:10px;background:#fff;color:#1c1430;width:100%}#su{font-weight:600}
 .fl{display:flex;flex-wrap:wrap;gap:6px}.fl button{min-height:38px;font-size:15px}#gl{display:grid;gap:6px;align-content:start}#gl button{display:grid;gap:3px;text-align:left;background:#1c1430;color:#fff;width:100%;padding:10px 12px}#gl b{font:400 18px/1.15 "Lilita One"}#gl span{color:#d6c9ee;font:400 14px/1.3 "Hanken Grotesk",system-ui,sans-serif}#gl button[aria-current]{box-shadow:inset 0 0 0 3px #ffcf56}#gl .p b{color:#ffcf56}#gl .live b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff6b81;margin-right:7px}
 #mv{display:flex;flex-wrap:wrap;gap:2px 8px;max-height:112px;overflow:auto}#mv button{background:none;color:#fff;font:600 15px/1.3 "Hanken Grotesk";min-height:30px;padding:3px 5px}#mv button[aria-current]{background:#ffcf56;color:#1c1430}#de{background:#ffffff26;color:#fff}
 @media(max-width:859px){.bd{width:min(100vw,calc(100svh - 300px))}}@media(min-width:860px){#gl{max-height:calc(100svh - 440px);min-height:220px;overflow:auto;padding:2px}}</style></head><body>
 <header class="top"><h1>Games against Tannen</h1><button id="so" hidden>Sign out</button></header>
-<div id="in"><p id="im" role="status">Loading...</p><button id="si" hidden>Sign in with Google</button></div>
+<div id="in"><p id="im" role="status">Loading...</p><form id="si" hidden><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button>Open the games</button></form></div>
 <main id="ma" hidden><div class="bd" id="bd" aria-label="Chess board"></div>
 <div class="side"><div class="row"><button data-n="-999" aria-label="First move">|&lt;</button><button data-n="-1" aria-label="Back">&lt;</button><button data-n="1" aria-label="Forward">&gt;</button><button data-n="999" aria-label="Last move">&gt;|</button></div>
 <p id="gi" class="gi" role="status"></p><div id="mv"></div><div class="row" id="ac"><button id="lo">Analyze it</button><button id="de">Delete</button></div>
 <p id="su"></p><div class="fl" id="fl" role="group" aria-label="Which games"></div><div id="gl"></div></div></main>
 <script src="/app/chess.js"></script><script src="/app/board.js"></script><script src="/app/store.js"></script><script type="module">
-const SDK="https://www.gstatic.com/firebasejs/13.5.1/",MOST=300,LIVE=18e4;
+const OWNER="owner@tannen-games.firebaseapp.com"/* a made-up name for the one account, not a mailbox */,SDK="https://www.gstatic.com/firebasejs/13.5.1/",MOST=300,LIVE=18e4;
 const L={beginner:"Beginner",easy:"Easy",casual:"Casual",medium:"Medium",hard:"Hard",full:"Full strength"},F=[["all","All"],["live","Playing now"],["p","Beat Tannen"],["t","Tannen won"],["d","Draws"],["n","Not finished"]];
 let games=[],sel=null,at=0,filter="all",mine=new Set;const cache=new Map;
 const view=new BoardView($("bd"),{can:()=>false,targets:()=>[],move:()=>{}});
@@ -46,8 +46,8 @@ const gate=(t,b)=>{$("im").textContent=t;$("si").hidden=!b;$("in").hidden=false;
 if(!STORE.url)gate("The storage for visitors' games isn't switched on yet.");else try{
   const[A,U,D]=await Promise.all(["app","auth","database"].map(n=>import(`${SDK}firebase-${n}.js`))),app=A.initializeApp({apiKey:STORE.key,authDomain:STORE.domain,databaseURL:STORE.url}),auth=U.getAuth(app),db=D.getDatabase(app);let stop;
   U.onAuthStateChanged(auth,u=>{stop?.();stop=null;games=[];sel=null;$("so").hidden=!u;if(!u)return gate("Only the owner of this site can see the games people play.",true);gate("Getting the games...");
-    stop=D.onValue(D.query(D.ref(db,"games"),D.orderByChild("e"),D.limitToLast(MOST)),s=>{$("in").hidden=true;$("ma").hidden=false;const r=[];s.forEach(c=>{r.push([c.key,c.val()])});got(r)},()=>gate("This Google account can't see the games. Sign out and use the owner's account."))});
-  $("si").onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider).catch(e=>{if(!/popup-closed|cancelled/.test(e.code))gate("Sign-in didn't work ("+e.code+"). Try again.",true)});$("so").onclick=()=>U.signOut(auth);
+    stop=D.onValue(D.query(D.ref(db,"games"),D.orderByChild("e"),D.limitToLast(MOST)),s=>{$("in").hidden=true;$("ma").hidden=false;const r=[];s.forEach(c=>{r.push([c.key,c.val()])});got(r)},()=>gate("This account isn't allowed to see the games."))});
+  $("si").onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector("button");b.disabled=true;try{await U.signInWithEmailAndPassword(auth,OWNER,$("pw").value);$("pw").value=""}catch(x){gate(/network/.test(x.code)?"Couldn't connect. Check your internet and try again.":/too-many/.test(x.code)?"Too many wrong tries. Wait a few minutes and try again.":/credential|password|user/.test(x.code)?"That password isn't right.":"Sign-in didn't work ("+x.code+"). Try again.",true);$("pw").select()}b.disabled=false};$("so").onclick=()=>U.signOut(auth);
   $("de").onclick=()=>{const x=cur();if(x&&confirm("Delete this game for good?"))D.remove(D.ref(db,"games/"+x.k)).catch(()=>alert("That didn't work. Try again."))};
 }catch(e){gate("Couldn't load the games. Check your connection and reload the page.")}
 </script></body></html>
