@@ -14,7 +14,7 @@
 <p id="su"></p><div class="fl" id="fl" role="group" aria-label="Which games"></div><div id="gl"></div></div></main>
 <script src="/app/chess.js"></script><script src="/app/board.js"></script><script src="/app/troll.js?v=1"></script><script src="/app/store.js?v=3"></script><script type="module">
 const OWNER="owner@tannen-games.firebaseapp.com"/* a made-up name for the one account, not a mailbox */,SDK="https://www.gstatic.com/firebasejs/13.5.1/",MOST=300,LIVE=18e4;
-const L={beginner:"Beginner",easy:"Easy",casual:"Casual",medium:"Medium",hard:"Hard",full:"Full strength"},F=[["all","All"],["live","Playing now"],["p","Beat Tannen"],["t","Tannen won"],["d","Draws"],["bot","Engine suspects"],["n","Not finished"]];
+const L={max:"Max level",beginner:"Beginner",easy:"Easy",casual:"Casual",medium:"Medium",hard:"Hard",full:"Full strength"},F=[["all","All"],["live","Playing now"],["p","Beat Tannen"],["t","Tannen won"],["d","Draws"],["bot","Engine suspects"],["n","Not finished"]];
 let games=[],sel=null,at=0,filter="all",mine=new Set;const cache=new Map;
 let mode=false,push=null;const messing=()=>{const x=cur();return !!(mode&&x&&live(x)&&at==x.ms.length)};const view=new BoardView($("bd"),{can:()=>messing(),targets:s=>messing()?Object.keys(view.sq).filter(x=>x!=s):[],move:(a,b)=>mess(a,b)});
 // Anyone can send anything, so replay the moves and work out the result here instead of trusting what was sent.
