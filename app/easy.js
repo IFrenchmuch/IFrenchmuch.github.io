@@ -1,4 +1,4 @@
-// Max level: the easiest one, made to play like a 150. Tannen scores every legal move, then this picks a bad one on purpose.
+// Noob level: the easiest one, made to play like a 150. Tannen scores every legal move, then this picks a bad one on purpose.
 // g is the game, out is the engine's answer to "top 300 60", and last is the square the player just captured on, if any.
 const GOOD=40/* a move that gives away less than this counts as good */,TARGETS=[[.73,60,200],[.21,250,600],[.06,600,950]]/* chance, then how much to give away: a slip, a hung piece, a hung rook or queen */;
 function badMove(g,out,last,rnd=Math.random){
