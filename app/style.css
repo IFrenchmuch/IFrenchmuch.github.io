@@ -11,6 +11,8 @@ main{max-width:1060px;margin:0 auto;display:grid;grid-template-columns:minmax(0,
 #st{min-height:26px;font-weight:600;font-size:17px}.pr{height:6px;background:#ffffff33;border-radius:3px;overflow:hidden}.pr i{display:block;height:100%;width:0;background:#ffcf56}.pr[hidden]{display:none}
 .lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.note{color:#d6c9ee;font-size:15px}.ask{background:#1c1430;border-radius:10px;padding:12px;display:grid;gap:10px}[hidden]{display:none!important}
 dialog{border:0;border-radius:14px;background:#fff;color:#1c1430;padding:14px;max-width:94vw}dialog::backdrop{background:#120a26c0}#pro{padding:10px}#pro[open]{display:flex;gap:6px}#pro button{padding:0;width:19vw;max-width:84px;aspect-ratio:1}#pro img{width:100%;display:block}
+/* On a phone the board is as wide as the screen. Tying it to the height made it grow and shrink when an app's bars slid away. */
+@media(max-width:859px) and (orientation:portrait){main .bd{width:min(100vw,640px)}}.bd,.ghost{-webkit-touch-callout:none}
 @media(min-width:860px){main{grid-template-columns:auto 360px;padding:8px 24px 40px;align-items:start}.top{max-width:1060px;margin:0 auto;padding:18px 24px 10px}.bd{width:min(620px,calc(100svh - 110px))}.side{padding:0}h1{font-size:40px}}
 
 .lv small{display:block;margin-top:3px;font:600 13px/1.1 "Hanken Grotesk",system-ui,sans-serif}details.note{border-top:1px solid #ffffff33;padding-top:10px}details.note summary{cursor:pointer;font-weight:600;color:#fff;padding:4px 0}details.note p{margin-top:8px}

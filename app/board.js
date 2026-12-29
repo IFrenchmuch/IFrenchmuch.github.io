@@ -7,6 +7,7 @@ class BoardView{
   constructor(el,opts){this.el=el;this.o=opts;this.flip=false;this.sel=null;this.sq={};this.at={};el.innerHTML="";
     for(let i=0;i<64;i++){const d=document.createElement("div");el.append(d)}
     el.addEventListener("pointerdown",e=>this.down(e));el.addEventListener("pointermove",e=>this.drag(e));el.addEventListener("pointerup",e=>this.up(e));el.addEventListener("pointercancel",()=>this.drop());
+    /* quick taps and two fingers must not zoom the page; the pointer events above still arrive */for(const t of["touchstart","touchmove","touchend","gesturestart","dblclick"])el.addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
     this.names()}
   names(){[...this.el.children].forEach((d,i)=>{const r=i>>3,f=i&7,F=this.flip?7-f:f,R=this.flip?r+1:8-r,s=FILES[F]+R;d.dataset.s=s;d.className=(F+R)%2?"l":"d";d.dataset.f=r==7?FILES[F]:"";d.dataset.r=f==0?R:"";this.sq[s]=d})}
   setFlip(v){if(v!=this.flip){this.flip=v;this.names();this.draw()}}
