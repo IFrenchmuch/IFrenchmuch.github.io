@@ -7,7 +7,7 @@ main .arena .bd{width:var(--b);min-width:0}
 .bar{position:relative;background:#1c1430;border-radius:6px;overflow:hidden}.bar i{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fff;transition:height .4s}.bar::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #ee4266}
 .nm{text-align:center;font:700 12px/20px "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap}.nm:first-child{text-align:left}.nm:nth-child(3){text-align:right;direction:rtl}
 .pl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:#1c1430;border-radius:10px;padding:10px 12px;border:3px solid transparent}.pl.on{border-color:#ffcf56}.pl b{font:400 20px/1.1 "Lilita One",sans-serif}.pl .ck{font:700 26px/1 "Hanken Grotesk",monospace;font-variant-numeric:tabular-nums}.pl .ev{font-weight:700;font-size:18px;text-align:right}.pl small{color:#d6c9ee;font-size:14px}
-@media(min-width:860px){.arena{--b:min(560px,100svh - 130px)}}
+@media(min-width:860px){.arena{--b:min(560px,100svh - 130px,100vw - 520px)}}
 </style></head><body>
 <header class="top"><h1>Tannen vs Stockfish</h1></header>
 <main><div class="arena"><span class="nm">Tannen</span><span></span><span class="nm">Stockfish</span><div class="bar" id="bt" role="img" aria-label="Tannen's eval"><i></i></div><div class="bd" id="bd" aria-label="Chess board"></div><div class="bar" id="bs" role="img" aria-label="Stockfish's eval"><i></i></div></div>
