@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tannen vs Stockfish</title>
+<meta name="description" content="Watch Tannen play full Stockfish live, with both engines' evals."><meta name="robots" content="noindex"><meta name="theme-color" content="#3a1c71">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet"><link rel="stylesheet" href="/app/style.css?v=4"><style>
+.arena{--b:min(100vw - 88px,100svh - 290px,640px);display:grid;grid-template-columns:36px var(--b) 36px;gap:0 4px;justify-content:center}
+main .arena .bd{width:var(--b);min-width:0}
+.bar{position:relative;background:#1c1430;border-radius:6px;overflow:hidden}.bar i{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fff;transition:height .4s}.bar::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #ee4266}
+.nm{text-align:center;font:700 12px/20px "Hanken Grotesk",system-ui,sans-serif;white-space:nowrap}.nm:first-child{text-align:left}.nm:nth-child(3){text-align:right;direction:rtl}
+.pl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:#1c1430;border-radius:10px;padding:10px 12px;border:3px solid transparent}.pl.on{border-color:#ffcf56}.pl b{font:400 20px/1.1 "Lilita One",sans-serif}.pl .ck{font:700 26px/1 "Hanken Grotesk",monospace;font-variant-numeric:tabular-nums}.pl .ev{font-weight:700;font-size:18px;text-align:right}.pl small{color:#d6c9ee;font-size:14px}
+@media(min-width:860px){.arena{--b:min(560px,100svh - 130px)}}
+</style></head><body>
+<header class="top"><h1>Tannen vs Stockfish</h1></header>
+<main><div class="arena"><span class="nm">Tannen</span><span></span><span class="nm">Stockfish</span><div class="bar" id="bt" role="img" aria-label="Tannen's eval"><i></i></div><div class="bd" id="bd" aria-label="Chess board"></div><div class="bar" id="bs" role="img" aria-label="Stockfish's eval"><i></i></div></div>
+<div class="side"><div><p id="st" role="status">5 minutes each. Ready when you are.</p><div class="pr" id="pr" hidden><i></i></div></div>
+<div class="pl" id="pb"></div><div class="pl" id="pw"></div>
+<div class="row"><button id="go">Start the game</button><button id="swap">Swap colors</button></div>
+<p class="note" id="dl">The first start downloads about 100 MB, because this is the full Stockfish. Use Wi-Fi.</p>
+<div class="rec" id="rec" hidden><div id="ml"></div><a id="an">Look back at this game</a></div>
+<details class="note"><summary>What do the evals mean?</summary><p>Each bar is what that engine thinks, and more white means White is better. +1.0 is about one pawn ahead for White, and -1.0 is the same for Black. M5 means checkmate in 5. Stockfish's number moves while it thinks. Tannen's changes after each of its moves. The two engines use slightly different scales.</p></details>
+<details class="note"><summary>Is it fair?</summary><p>Both engines run right here on your device, one at a time, on one processor core each, with about the same memory and 5 minutes on the clock. Stockfish 19 runs at full strength with its full-size network and decides how to spend its own time. Tannen gets about 1/25 of its remaining time for each move. Both are stronger as regular computer programs. Every visitor gets a new game.</p></details>
+<p class="note">Stockfish is free software under the <a href="/app/stockfish-license.txt">GPLv3</a>. Browser version: <a href="https://github.com/nmrugg/stockfish.js/tree/v19.0.2">Stockfish.js 19.0.2</a>.</p></div></main>
+<script src="/app/chess.js"></script><script src="/app/board.js?v=2"></script><script>
+const SF="https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-single.wasm",SF_SIZE=99169054,SF_SHA="991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740",MIN5=3e5;
+const view=new BoardView($("bd"),{can:()=>false,targets:()=>[],move:()=>{}});
+let g=new Chess,white="t",clock={t:MIN5,s:MIN5},ev={},dep={},turnAt=0,running=false,played=[],over="",tannen,fish,prog={t:0,s:0};
+const NAME={t:"Tannen",s:"Stockfish"},LONG={t:"Tannen",s:"Stockfish 19"},side=()=>(g.turn()=="w")==(white=="t")?"t":"s",moves=()=>played,place=()=>{const m=moves();return"position startpos"+(m.length?" moves "+m.join(" "):"")};
+const left=k=>Math.max(0,clock[k]-(running&&side()==k?performance.now()-turnAt:0)),clk=ms=>{const s=ms<1e4?Math.floor(ms/100)/10:Math.floor(ms/1000);return ms<1e4?"0:0"+s.toFixed(1):Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+// Scores are kept from White's side: {c: hundredths of a pawn} or {m: moves to mate}.
+const txt=e=>!e?"...":e.m!=null?(e.m<0?"-":"")+"M"+Math.abs(e.m):(e.c>0?"+":"")+(e.c/100).toFixed(2),pct=e=>!e?50:e.m!=null?(e.m>0?100:0):100/(1+Math.exp(-e.c/250));
+function setEval(k,kind,v){const s=(white==k)?1:-1;ev[k]=kind=="mate"?{m:v*s}:{c:v*s}}
+function tick(){for(const c of["w","b"]){const k=(c=="w")==(white=="t")?"t":"s",p=$("p"+c);p.classList.toggle("on",running&&side()==k);p.querySelector(".ck").textContent=clk(left(k));p.querySelector(".ev").textContent=txt(ev[k]);p.querySelector("small").textContent=(c=="w"?"White":"Black")+(dep[k]?", "+dep[k]+" half-moves deep":"");p.querySelector("b").textContent=LONG[k]}
+  $("bt").firstChild.style.height=pct(ev.t)+"%";$("bs").firstChild.style.height=pct(ev.s)+"%"}
+for(const p of["pw","pb"])$(p).innerHTML='<b></b><span class="ck"></span><small></small><span class="ev"></span>';
+function show(){const h=g.history({verbose:true}),l=h[h.length-1];view.show(g.fen(),{last:l?[l.from,l.to]:null,check:g.in_check()?kingSquare(g):null});$("rec").hidden=!h.length;$("ml").textContent=h.map((m,i)=>i%2?m.san:(i/2+1)+". "+m.san).join(" ");$("ml").scrollTop=1e6;$("an").href="/analyze?moves="+moves().join("_");$("an").hidden=!over;if(over||running)$("st").textContent=over||NAME[side()]+" is thinking...";$("swap").disabled=running;tick()}
+class Fish{
+  constructor(url){this.w=new Worker("/app/stockfish-19-single.js#"+encodeURIComponent(url));this.w.onmessage=e=>this.line(String(e.data));this.w.onerror=e=>{const j=this.j;this.j=null;if(j)j.no(Error("Stockfish stopped"))}}
+  line(t){const m=/ score (cp|mate) (-?\d+)/.exec(t),j=this.j;if(m&&!/bound/.test(t)&&j&&j.info)j.info(m[1],+m[2],+(/ depth (\d+)/.exec(t)||[])[1]);if(j&&j.end.test(t)){this.j=null;j.ok(t)}}
+  ask(cmds,end,info){return new Promise((ok,no)=>{this.j={ok,no,end,info};cmds.forEach(c=>this.w.postMessage(c))})}
+}
+function bar(){$("pr").hidden=false;$("pr").firstChild.style.width=(prog.t*6+prog.s*94)+"%";$("st").textContent=prog.s>=1?"Starting the engines...":`Loading both engines, ${Math.round(prog.t*6+prog.s*94)}%`}
+async function download(){let c=null;try{c=await caches.open("stockfish-19");const h=await c.match(SF);if(h){prog.s=1;bar();return await h.blob()}}catch(e){}
+  const r=await fetch(SF);if(!r.ok)throw Error("download "+r.status);const all=new Uint8Array(SF_SIZE);let n=0;const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;all.set(value,n);n+=value.length;prog.s=Math.min(.99,n/SF_SIZE);bar()}
+  const sum=[...new Uint8Array(await crypto.subtle.digest("SHA-256",all))].map(b=>b.toString(16).padStart(2,"0")).join("");if(sum!=SF_SHA)throw Error("the Stockfish file is damaged");
+  const b=new Blob([all],{type:"application/wasm"});prog.s=1;bar();try{await c.put(SF,new Response(b))}catch(e){}return b}
+async function load(){const t=new Promise((ok,no)=>{const e=new Engine({progress:p=>{prog.t=p;bar()},ready:()=>ok(e),fail:()=>no(Error("Tannen couldn't load"))})});
+  const s=download().then(async b=>{const f=new Fish(URL.createObjectURL(b));await f.ask(["uci"],/^uciok/);await f.ask(["setoption name Hash value 64","setoption name Move Overhead value 100","isready"],/^readyok/);return f});[tannen,fish]=await Promise.all([t,s]);$("pr").hidden=true;$("dl").hidden=true}
+async function think(k){
+  if(k=="s"){const w=white=="s",a=[Math.round(clock.s),Math.round(clock.t)],r=await fish.ask([place(),`go wtime ${w?a[0]:a[1]} btime ${w?a[1]:a[0]}`],/^bestmove/,(kind,v,d)=>{setEval("s",kind,v);if(d)dep.s=d});return r.split(" ")[1]}
+  // "top 1 N" is the same search as "go movetime N/2", but it also says how deep Tannen looked.
+  const ms=Math.max(20,Math.round((clock.t-1500)/25)),o=await tannen.ask([place(),"top 1 "+ms*2],/^topdone/),i=o.map(x=>/^line 1 depth (\d+) (cp|mate) (-?\d+) pv (\S+)/.exec(x)).filter(Boolean).pop();
+  if(i){dep.t=+i[1];setEval("t",i[2],+i[3]);return i[4]}
+  const r=await tannen.ask([place(),"go movetime "+ms],/^bestmove/);return r[r.length-1].split(" ")[1]}
+function ending(){if(g.in_checkmate())return`Checkmate! ${NAME[side()=="t"?"s":"t"]} wins.`;if(g.in_stalemate())return"Stalemate. It's a draw.";if(g.in_threefold_repetition())return"Same position three times. It's a draw.";if(g.insufficient_material())return"Not enough pieces left. It's a draw.";if(g.in_draw())return"Fifty moves without progress. It's a draw.";return""}
+async function start(){if(running)return;$("go").disabled=$("swap").disabled=true;
+  try{if(!fish)await load();g=new Chess;played=[];clock={t:MIN5,s:MIN5};ev={};dep={};over="";await fish.ask(["ucinewgame","isready"],/^readyok/);tannen.w.postMessage("ucinewgame");running=true;turnAt=performance.now();show();
+    /* the clock stops while the page draws a move */while(!over){const k=side(),m=await think(k),now=performance.now();clock[k]-=now-turnAt;turnAt=now;
+      if(clock[k]<=0){clock[k]=0;over=`${NAME[k]} ran out of time. ${NAME[k=="t"?"s":"t"]} wins.`}
+      else if(!g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]}))throw Error(NAME[k]+" sent a move I can't play");else{played.push(m);over=ending()}
+      if(over)running=false;turnAt=performance.now();show();turnAt=performance.now()}
+  }catch(e){running=false;$("pr").hidden=true;show();$("st").textContent=`Something broke: ${e.message}. Reload the page to try again.`;console.error(e)}
+  $("go").disabled=$("swap").disabled=false;$("go").textContent="New game"}
+$("go").onclick=start;$("swap").onclick=()=>{if(running)return;white=white=="t"?"s":"t";g=new Chess;played=[];ev={};dep={};clock={t:MIN5,s:MIN5};over="";show();$("st").textContent=`${NAME[white]} plays White.`};
+setInterval(()=>running&&tick(),100);show();
+</script></body></html>
