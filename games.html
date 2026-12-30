@@ -12,7 +12,7 @@
 <div class="side"><div class="row"><button data-n="-999" aria-label="First move">|&lt;</button><button data-n="-1" aria-label="Back">&lt;</button><button data-n="1" aria-label="Forward">&gt;</button><button data-n="999" aria-label="Last move">&gt;|</button></div>
 <p id="gi" class="gi" role="status"></p><div id="mv"></div><div class="side" style="padding:0" id="mz" hidden><button id="me" aria-pressed="false">Mess with this game</button><p id="ms" role="status" hidden></p></div><div class="row" id="ac"><button id="lo">Analyze it</button><button id="de">Delete</button></div>
 <p id="su"></p><div class="fl" id="fl" role="group" aria-label="Which games"></div><div id="gl"></div></div></main>
-<script src="/app/chess.js"></script><script src="/app/board.js?v=2"></script><script src="/app/troll.js?v=1"></script><script src="/app/store.js?v=3"></script><script type="module">
+<script src="/app/chess.js"></script><script src="/app/board.js?v=3"></script><script src="/app/troll.js?v=1"></script><script src="/app/store.js?v=3"></script><script type="module">
 const OWNER="owner@tannen-games.firebaseapp.com"/* a made-up name for the one account, not a mailbox */,SDK="https://www.gstatic.com/firebasejs/13.5.1/",MOST=300,LIVE=18e4;
 const L={max:"Noob level",beginner:"Beginner",easy:"Easy",casual:"Casual",medium:"Medium",hard:"Hard",full:"Full strength"},F=[["all","All"],["live","Playing now"],["p","Beat Tannen"],["t","Tannen won"],["d","Draws"],["bot","Engine suspects"],["n","Not finished"]];
 let games=[],sel=null,at=0,filter="all",mine=new Set;const cache=new Map;

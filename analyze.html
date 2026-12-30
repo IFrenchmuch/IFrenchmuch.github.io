@@ -13,7 +13,7 @@
 <p id="gi" class="gi" hidden></p><div id="mv"></div><div class="row" id="tl"><button id="flip">Flip</button><button id="set">Set up</button><button id="paste">Paste</button><button id="reset">Reset</button></div>
 <p class="note">Tannen is running right here in your browser, so it doesn't see as far as the full version, which is rated about 3480.</p><p class="note"><a href="/play">Play Tannen</a> &nbsp; <a href="/">About Tannen</a></p></div></main>
 <dialog id="pro" aria-label="Choose a piece"></dialog><dialog id="pd" aria-labelledby="pt"><h2 id="pt" class="big" style="margin:0">Paste a game or position</h2><textarea id="px" aria-label="PGN or FEN" placeholder="PGN or FEN"></textarea><p class="err" id="pe" role="alert"></p><div class="row"><button id="pc">Cancel</button><button id="po">Open</button></div></dialog>
-<script src="/app/chess.js"></script><script src="/app/board.js?v=2"></script><script>
+<script src="/app/chess.js"></script><script src="/app/board.js?v=3"></script><script>
 const START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",Q=new URLSearchParams(location.search);
 let base=START,line=[],at=0,g=new Chess,id=0,loaded=false,failed=false,edit=null,best=[],note="";
 // Says what is wrong with a position, or nothing when it is fine.
