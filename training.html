@@ -87,7 +87,8 @@ const second=()=>Promise.all(["https://raw.githubusercontent.com/IFrenchmuch/ifr
 // "train" in second-pc.json is a real reading of a big training run there: time, positions done, speed (positions a second) and total. Remove it if the run stops early.
 function run(){const t=M&&M.train;if(!t)return;const d=t.done+t.speed*Math.max(0,Date.now()/1000-t.time);return{d:Math.min(1,d/t.total),end:t.time+(t.total-t.done)/t.speed}}
 const busy=()=>!!M&&M.speed>0&&more()<M.total&&Date.now()/1000-M.time<MAX;
-function count(){const v=now(),g=v.g+more();return{v,g,p:BASE+g*EACH}}
+// The second PC's endgame games are shorter: "less" is what to take off for those, "each" is the positions in a game it's playing now.
+function count(){const v=now(),m=more(),g=v.g+m;return{v,g,p:BASE+g*EACH-(M&&M.less||0)-(M?(m-M.games)*(EACH-(M.each||EACH)):0)}}
 function tick(){if(!S)return;const c=count(),v=c.v;$("big").textContent=f(c.p);$("gm").textContent=$("cg").textContent=f(c.g);$("big").style.visibility=$("gm").style.visibility="";return v}
 function slow(){if(!S)return;let v=now();const off=quiet(),r=run(),two=off&&r&&r.d<1,at=t=>new Date(t*1000).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/Denver"});
 if(off)v=two?{big:1,i:2,d:r.d}:{i:-1};

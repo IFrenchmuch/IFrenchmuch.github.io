@@ -75,7 +75,8 @@ function more(){if(!M)return 0;return Math.min(M.total,M.games+M.speed*Math.min(
 // Once the second PC sends its own numbers, they arrive on the "live2" branch in the same format, and the newer copy wins.
 const second=()=>Promise.all(["https://raw.githubusercontent.com/IFrenchmuch/ifrenchmuch.github.io/live2/second-pc.json","second-pc.json"].map(u=>fetch(u+"?"+Math.floor(Date.now()/6e4)).then(r=>r.ok?r.json():null).catch(()=>null))).then(a=>{const m=a.filter(x=>x&&["time","games","speed","total"].every(k=>Number.isFinite(x[k]))).sort((x,y)=>y.time-x.time)[0];if(m)M=m});
 const busy=()=>!!M&&M.speed>0&&more()<M.total&&Date.now()/1000-M.time<MAX;
-function count(){const v=now(),g=v.g+more();return{v,g,p:BASE+g*EACH}}
+// The second PC's endgame games are shorter: "less" is what to take off for those, "each" is the positions in a game it's playing now.
+function count(){const v=now(),m=more(),g=v.g+m;return{v,g,p:BASE+g*EACH-(M&&M.less||0)-(M?(m-M.games)*(EACH-(M.each||EACH)):0)}}
 function tick(){const c=count();$("np").textContent=f(c.p);$("ng").textContent=$("cg").textContent=f(c.g)}
 const LIVE="https://raw.githubusercontent.com/IFrenchmuch/ifrenchmuch.github.io/live/data.json";
 // The home PC sends its numbers to the "live" branch every few minutes. The copy next to this page is the backup; the newer one wins.
