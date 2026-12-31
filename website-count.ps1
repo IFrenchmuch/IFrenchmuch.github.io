@@ -2,18 +2,21 @@
 param([long]$Now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
 $base = 74500                                   # games finished before this program, already on the site
 $old = 'tune4-log.txt', 'tune4-log-part1.txt', 'long3b-log.txt', 'website2-log.txt'   # logs those games came from
-$saved = 55.4; $board = 71; $normal = 110       # positions saved / on the board in one endgame game, and in a normal game
+$savedEnd = 55.4; $savedWhole = 93.4            # positions saved in one game from an endgame, and in one whole game
+$board = 71; $normal = 110                      # different positions on the board in those games
 $inv = [Globalization.CultureInfo]::InvariantCulture
 $games = 0.0; $short = 0.0
 foreach ($f in Get-ChildItem -Filter '*-log.txt' -File) {
   if ($old -contains $f.Name) { continue }
   try { $s = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete') } catch { exit 3 }
-  $r = New-Object IO.StreamReader($s); $g = 0.0; $p = 0.0
+  $r = New-Object IO.StreamReader($s); $g = 0.0; $p = 0.0; $q = 0.0
+  $end = $f.Name -like '*endgame*'; $saved = $(if ($end) { $savedEnd } else { $savedWhole })
   while ($null -ne ($l = $r.ReadLine())) {
     if ($l -match '^(?:FINAL )?(\d+) games\b') { $n = [double]$matches[1]; if ($n -lt $g) { $games += $g }; $g = $n; if ($l -match '^FINAL') { $games += $g; $g = 0.0 } }
-    elseif ($l -match '^(?:done: )?(\d+) positions(?:,| in )') { $n = [double]$matches[1]; if ($n -lt $p * 0.9) { $short += $p / $saved; $p = 0.0 }; $p = [Math]::Max($p, $n); if ($l -match '^done') { $short += $p / $saved; $p = 0.0 } }
+    elseif ($l -match '^(?:done: )?(\d+) positions(?:,| in )') { $n = [double]$matches[1]; if ($n -lt $p * 0.9) { $q += $p / $saved; $p = 0.0 }; $p = [Math]::Max($p, $n); if ($l -match '^done') { $q += $p / $saved; $p = 0.0 } }
   }
-  $r.Close(); $games += $g; $short += $p / $saved
+  $r.Close(); $games += $g; $q += $p / $saved
+  if ($end) { $short += $q } else { $games += $q }
 }
 $total = [Math]::Floor($base + $games + $short); $less = [Math]::Floor($short * ($normal - $board))
 $speed = 0.0; $each = $normal
