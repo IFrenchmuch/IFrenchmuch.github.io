@@ -1,0 +1,30 @@
+# Adds up the games in this folder's log files and writes website2\second-pc.json. Reads only, changes no log.
+param([long]$Now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+$base = 74500                                   # games finished before this program, already on the site
+$old = 'tune4-log.txt', 'tune4-log-part1.txt', 'long3b-log.txt', 'website2-log.txt'   # logs those games came from
+$saved = 55.4; $board = 71; $normal = 110       # positions saved / on the board in one endgame game, and in a normal game
+$inv = [Globalization.CultureInfo]::InvariantCulture
+$games = 0.0; $short = 0.0
+foreach ($f in Get-ChildItem -Filter '*-log.txt' -File) {
+  if ($old -contains $f.Name) { continue }
+  try { $s = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite, Delete') } catch { exit 3 }
+  $r = New-Object IO.StreamReader($s); $g = 0.0; $p = 0.0
+  while ($null -ne ($l = $r.ReadLine())) {
+    if ($l -match '^(?:FINAL )?(\d+) games\b') { $n = [double]$matches[1]; if ($n -lt $g) { $games += $g }; $g = $n; if ($l -match '^FINAL') { $games += $g; $g = 0.0 } }
+    elseif ($l -match '^(?:done: )?(\d+) positions(?:,| in )') { $n = [double]$matches[1]; if ($n -lt $p * 0.9) { $short += $p / $saved; $p = 0.0 }; $p = [Math]::Max($p, $n); if ($l -match '^done') { $short += $p / $saved; $p = 0.0 } }
+  }
+  $r.Close(); $games += $g; $short += $p / $saved
+}
+$total = [Math]::Floor($base + $games + $short); $less = [Math]::Floor($short * ($normal - $board))
+$speed = 0.0; $each = $normal
+if (Test-Path website2-last.txt) {
+  $a = (Get-Content website2-last.txt -TotalCount 1).Split(' ')
+  $t0 = [double]$a[0]; $g0 = [double]$a[1]; $s0 = [double]$a[2]
+  if ($total -lt $g0) { exit 4 }                # a log got smaller or vanished: keep the last good count
+  if ($Now - $t0 -gt 30 -and $Now - $t0 -lt 1800) { $speed = [Math]::Round(($total - $g0) / ($Now - $t0), 2) }
+  if ($total -gt $g0) { $each = [Math]::Round($normal - ($normal - $board) * [Math]::Min(1, ($short - $s0) / ($total - $g0))) }
+}
+[IO.File]::WriteAllText("$PWD/website2-last.txt", [string]::Format($inv, '{0} {1} {2:0.00}', $Now, $total, $short))
+$ahead = [Math]::Floor($total + $speed * 600)   # the site never guesses more than 10 minutes ahead
+[IO.File]::WriteAllText("$PWD/website2/second-pc.json", [string]::Format($inv, '{{"time": {0}, "games": {1}, "speed": {2:0.##}, "total": {3}, "less": {4}, "each": {5}}}', $Now, $total, $speed, $ahead, $less, $each))
+exit 0
